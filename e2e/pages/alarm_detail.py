@@ -43,7 +43,11 @@ class AlarmDetail:
         form = self.root.locator("form.ad-ack")
         form.locator("#ad-note").fill(note)
         form.locator("button.primary[type='submit']").click()
-        expect(self.root.locator("p.ad-ackd")).to_be_visible()
+        # The submit has landed when the form goes away and the timeline
+        # records it. (The header's state tag is NOT re-read after an ack -
+        # finding F1 in docs/test-plan.md - so it is checked on a reopen.)
+        expect(form).to_be_hidden()
+        expect(self.root.get_by_text(note)).to_be_visible()
 
     def close(self) -> None:
         self.root.locator("button.close[aria-label='Close']").click()

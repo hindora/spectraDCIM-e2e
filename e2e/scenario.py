@@ -127,7 +127,8 @@ class Scenario:
             wait_until(lambda: c.inject.name in self.sim.faults(dev).get("active", []), 15,
                        interval_s=1, desc=f"simulator lists {c.inject.name} active on {t.name}")
         elif k in ("degradation", "sensor"):
-            wait_until(lambda: any(e.get("device") == dev for e in self.sim.active_entries()), 15,
+            # entries name the device by its NAME, not its id
+            wait_until(lambda: any(e.get("device") in (dev, t.sim["name"]) for e in self.sim.active_entries()), 15,
                        interval_s=1, desc=f"simulator lists the {k} on {t.name}")
         elif k == "link":
             assert t.peer_sim is not None
@@ -165,9 +166,18 @@ class Scenario:
             assert a["response_class"] == e.response_class, \
                 f"{e.alarm_type}: class {a['response_class']}, expected {e.response_class}"
             assert a["state"] == "ACTIVE", f"{e.alarm_type}: state {a['state']}, expected ACTIVE"
-            if not e.own_row:
-                assert a.get("is_symptom") or a.get("root_cause_alarm_id"), \
-                    f"{e.alarm_type} should be folded under another alarm, but stands alone"
+
+        # Folding is judged only once every expected alarm is open: the parent
+        # (e.g. cpu_saturated, 300 s later) may arrive long after the symptom.
+        # The correlator runs on its own sweep, so give it a minute.
+        for e in expects:
+            if e.own_row:
+                continue
+            alarm_id = self._raised[e.alarm_type]["id"]
+            wait_until(lambda alarm_id=alarm_id: (lambda a: a.get("is_symptom") or a.get("root_cause_alarm_id"))(
+                           self.dcim.alarm(alarm_id)),
+                       self.s.scaled(90), interval_s=5,
+                       desc=f"{e.alarm_type} is folded under another alarm")
 
     def _assert_nothing_unexpected(self, expects: tuple[Expect, ...], baseline: set[str]) -> None:
         ok = {e.alarm_type for e in expects} | set(self.case.allowed)
@@ -270,6 +280,14 @@ class Scenario:
         alarm_id = self._raised[e.alarm_type]["id"]
         wait_until(lambda: self.dcim.alarm(alarm_id)["state"] == "ACKNOWLEDGED", 30,
                    interval_s=2, desc="API shows the alarm ACKNOWLEDGED")
+        # Reopened, the modal must say so.
+        panel = self._panel()
+        rows = panel.find_rows(devices=t.names, label=row_label(e.alarm_type))
+        detail = panel.open_detail(rows.first)
+        assert detail.states and detail.states[0] == "Acknowledged", \
+            f"reopened modal reads {detail.states}, expected Acknowledged"
+        detail.close()
+        panel.close()
 
     def _check_ui_cleared(self, expects: tuple[Expect, ...]) -> None:
         """Oracle 4: gone from Live, present in History as Cleared."""

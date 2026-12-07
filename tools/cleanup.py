@@ -40,6 +40,8 @@ def main() -> int:
             failed += 1
             print(f"  FAILED: {exc}")
 
+    # The simulator does not keep the campaign tag (seen 2026-12-07: None), so
+    # this sweep only finds entries on builds that do; the ledger is the record.
     for e in sim.active_entries():
         if e.get("campaign") != CAMPAIGN:
             continue
