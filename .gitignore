@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.e2e-ledger*.json
+*.tmp
+reports/
+!reports/.gitkeep
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
