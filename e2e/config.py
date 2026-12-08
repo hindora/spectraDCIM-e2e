@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -28,11 +28,11 @@ class Settings:
     target: str
     sim_url: str              # simulator base, e.g. http://faber:8001 (API under /api)
     sim_user: str
-    sim_password: str
+    sim_password: str = field(repr=False)   # pytest prints Settings in tracebacks
     dcim_url: str             # platform UI base; the API is under /api/v1 on the same host
     dcim_api_url: str         # platform API base, ends in /api/v1
     dcim_user: str
-    dcim_password: str
+    dcim_password: str = field(repr=False)
     verify_tls: bool
     site: str | None          # prefer devices in this datacenter code
     exclude_sites: tuple[str, ...]

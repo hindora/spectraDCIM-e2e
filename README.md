@@ -2,6 +2,7 @@
 
 End-to-end alarm tests for spectraDCIM. Each case injects a fault in the simulator (spectraSIM), then checks that the platform raises the right alarm. It checks the alarm through the REST API and in the UI: the Home page, the alarm panel and the alarm detail. It then clears the fault and checks that the alarm clears too.
 
+- CI: [docs/ci.md](docs/ci.md), the Jenkins pipeline
 - Strategy: [docs/test-strategy.md](docs/test-strategy.md)
 - Plan, with every case, its expected behaviour and the known gaps: [docs/test-plan.md](docs/test-plan.md)
 
