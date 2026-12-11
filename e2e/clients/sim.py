@@ -76,6 +76,17 @@ class SimClient:
             body["instance"] = instance
         return self._req("POST", f"/devices/{device_id}/fault", json=body)
 
+    # ---------------------------------------------------------------- plant point overrides
+    def plant_overrides(self, device_id: str) -> dict:
+        """{"device", "overrides": {point: value}, "couplings": {point: store|engine|lost}}.
+        Ask by device ID: by name the couplings are not listed."""
+        return self._req("GET", "/bacnet/plant/overrides", params={"device": device_id})
+
+    def set_plant_override(self, device_id: str, point: str, value: Any) -> dict:
+        """Force a BACnet plant point (an alarm bit, a running state). value=None releases it."""
+        return self._req("POST", "/bacnet/plant/overrides",
+                         json={"device": device_id, "point": point, "value": value})
+
     # ---------------------------------------------------------------- wear and sensor faults
     def start_degradation(self, device_id: str, kind: str, rate_per_h: float,
                           target: float, campaign: str | None = None) -> dict:
@@ -126,6 +137,9 @@ class SimClient:
             active = self.faults(undo["device"]).get("active", [])
             if undo["fault"] in active:
                 self.clear_fault(undo["device"], undo["fault"], undo.get("instance"))
+        elif op == "release_override":
+            if undo["point"] in self.plant_overrides(undo["device"]).get("overrides", {}):
+                self.set_plant_override(undo["device"], undo["point"], None)
         elif op == "delete_entry":
             try:
                 self.delete_entry(undo["id"], restore=undo.get("restore", False))

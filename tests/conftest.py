@@ -10,6 +10,7 @@ import pytest
 from e2e.catalog import FaultCase
 from e2e.clients import DcimClient, SimClient
 from e2e.config import Settings, load
+from e2e.count_scenario import CountScenario
 from e2e.ledger import Ledger
 from e2e.picker import NoCandidate
 from e2e.scenario import Scenario
@@ -29,7 +30,11 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     allow = config.getoption("--allow-inject")
     target = config.getoption("--target")
     demo_ok = os.environ.get("E2E_ALLOW_DEMO") == "1"
+    plant_ok = os.environ.get("E2E_ALLOW_PLANT") == "1"
     for item in items:
+        if "plant" in item.keywords and not plant_ok:
+            item.add_marker(pytest.mark.skip(
+                reason="can cascade to devices behind it or is a life-safety event: set E2E_ALLOW_PLANT=1"))
         if "inject" not in item.keywords:
             continue
         if not allow:
@@ -60,6 +65,12 @@ def dcim(settings: Settings):
                    verify=settings.verify_tls)
     yield c
     c.close()
+
+
+@pytest.fixture(scope="session")
+def estate(dcim: DcimClient) -> list[dict]:
+    """Every device on the platform, read once per run."""
+    return dcim.all_devices()
 
 
 @pytest.fixture(scope="session")
@@ -106,6 +117,17 @@ def ui(request: pytest.FixtureRequest, dcim: DcimClient):
 
 
 # ------------------------------------------------------------------ cases
+
+@pytest.fixture
+def run_counts(settings: Settings, sim: SimClient, dcim: DcimClient, ledger: Ledger,
+               monitoring_trusted: None, ui):
+    def _run(cases):
+        try:
+            return CountScenario(cases, settings, sim, dcim, ledger, ui).run()
+        except NoCandidate as exc:
+            pytest.skip(str(exc))
+    return _run
+
 
 @pytest.fixture
 def run_case(settings: Settings, sim: SimClient, dcim: DcimClient, ledger: Ledger,

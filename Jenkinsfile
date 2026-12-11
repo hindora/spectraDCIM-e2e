@@ -71,7 +71,7 @@ pipeline {
                     mkdir reports\\junit
                     if not exist "%JENKINS_HOME%\\e2e-state" mkdir "%JENKINS_HOME%\\e2e-state"
                     if not exist %PY% py -3 -m venv .venv || exit /b 1
-                    %PY% -m pip install --disable-pip-version-check -q -e . || exit /b 1
+                    %PY% -m pip install --disable-pip-version-check -q -e . allure-pytest || exit /b 1
                     %PY% -m playwright install chromium || exit /b 1
                 '''
             }
@@ -79,7 +79,7 @@ pipeline {
 
         stage('Unit tests') {
             steps {
-                bat '%PY% -m pytest -m unit --junitxml=reports/junit/unit.xml --output=reports/artifacts/unit'
+                bat '%PY% -m pytest -m unit --alluredir=reports/allure-results --junitxml=reports/junit/unit.xml --output=reports/artifacts/unit'
             }
         }
 
@@ -131,6 +131,17 @@ pipeline {
                 }
             }
             junit testResults: 'reports/junit/*.xml', allowEmptyResults: true
+            script {
+                // Needs the Allure Jenkins plugin and a tool named "allure" (docs/ci.md).
+                if (fileExists('reports/allure-results')) {
+                    try {
+                        allure includeProperties: false, commandline: 'allure',
+                               results: [[path: 'reports/allure-results']]
+                    } catch (Exception e) {
+                        echo "Allure report failed: ${e.message}"
+                    }
+                }
+            }
             archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
         }
         cleanup {
@@ -141,7 +152,7 @@ pipeline {
 
 // pytest exit 1 = tests failed (UNSTABLE); anything else = the run itself broke.
 def runPytest(String args) {
-    def rc = bat(returnStatus: true, script: "%PY% -m pytest ${args}")
+    def rc = bat(returnStatus: true, script: "%PY% -m pytest --alluredir=reports/allure-results ${args}")
     if (rc == 1) {
         unstable('Some tests failed.')
     } else if (rc != 0) {

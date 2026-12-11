@@ -29,12 +29,15 @@ Fault injection also needs the smoke stage to pass, and is refused for any targe
 - **Yellow (unstable):** tests failed. See *Test Result* on the build.
 - **Red:** the run itself broke, or cleanup failed.
 
+An **Allure Report** link on the build page (and on the job page, with trends across builds) shows every test with its steps, timings and failure.
+
 Playwright traces, screenshots, videos and `timings.jsonl` are under *Build Artifacts*. Traces hold a platform login token, so do not share them outside the team.
 
 ## Agent setup
 
 - Windows, with Java 21, Git and Python 3.11 or later (`py` on PATH).
-- Plugins: Pipeline, Git, JUnit, Timestamper, Credentials Binding, Plain Credentials.
+- Plugins: Pipeline, Git, JUnit, Timestamper, Credentials Binding, Plain Credentials, Allure.
+- Tool: under *Manage Jenkins > Tools > Allure Commandline*, an installation named `allure` (Allure 2.x).
 - A **Secret file** credential with ID `dcim-e2e-env-faber`: your filled `.env.faber`. For `demo`, add `dcim-e2e-env-demo`. Update the credential when a URL or password changes.
 - A **Pipeline** job, *Pipeline script from SCM*, this repository, branch `main`, script path `Jenkinsfile`.
 

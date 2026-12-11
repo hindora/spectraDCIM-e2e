@@ -58,6 +58,18 @@ class DcimClient:
             params["datacenter"] = datacenter
         return self._req("GET", "/devices", params=params)["items"]
 
+    def all_devices(self, page: int = 500) -> list[dict]:
+        """Every device in every state: the whole estate, for inventory checks."""
+        out: list[dict] = []
+        while True:
+            chunk = self._req("GET", "/devices", params={"limit": page, "offset": len(out)})["items"]
+            out += chunk
+            if len(chunk) < page:
+                return out
+
+    def device(self, device_id: str) -> dict:
+        return self._req("GET", f"/devices/{device_id}")
+
     def device_by_name(self, name: str) -> dict | None:
         items = self._req("GET", "/devices", params={"search": name, "limit": 50})["items"]
         exact = [d for d in items if d["name"] == name]
@@ -79,6 +91,9 @@ class DcimClient:
 
     def clear(self, alarm_id: str) -> dict:
         return self._req("POST", f"/alarms/{alarm_id}/clear")
+
+    def alarm_rules(self) -> list[dict]:
+        return self._req("GET", "/alarm-rules", params={"limit": 1000})["items"]
 
     # ---------------------------------------------------------------- home / platform
     def sites_overview(self) -> dict:

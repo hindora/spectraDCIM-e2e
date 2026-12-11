@@ -28,9 +28,17 @@ addopts = [
 ]
 markers = [
     "smoke: read-only reachability checks; never inject",
+    "inventory: read-only checks that every device type and model is on the platform",
     "inject: raises a live fault in the simulator (needs --allow-inject)",
     "server: server device cases",
     "network: switch, router, firewall, load balancer, OOB switch cases",
+    "counts: Home Alarms icon, category icons and DC card counts after live faults",
+    "plant: can cascade to devices behind it or is life safety; also needs E2E_ALLOW_PLANT=1",
+    "power: power-category fault cases",
+    "cooling: cooling-category fault cases",
+    "it: IT and network fault cases",
+    "other: fault cases whose category is not fixed by design",
+    "sweep: one safe fault on every vendor model of a type",
     "slow: waits for a sustained condition or an age-out (5-30 min)",
     "gap: asserts behaviour the platform does not have yet (xfail)",
     "unit: offline checks of the harness itself",

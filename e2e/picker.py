@@ -62,9 +62,13 @@ def _quiet(d: dict, s: Settings) -> bool:
     return d.get("active_alarms", 0) == 0 and d.get("status") == "ONLINE"
 
 
-def pick(case: FaultCase, s: Settings, sim: SimClient, dcim: DcimClient) -> Target:
+def pick(case: FaultCase, s: Settings, sim: SimClient, dcim: DcimClient,
+         exclude: frozenset[str] = frozenset(), model: str | None = None) -> Target:
+    """`exclude`: device names already taken by another fault in the same run.
+    `model`: only devices of this vendor model (the per-model sweep)."""
     override = os.environ.get(f"E2E_DEVICE_{case.device_type.upper()}")
-    platform = {d["name"]: d for d in dcim.devices(case.device_type) if _quiet(d, s)}
+    platform = {d["name"]: d for d in dcim.devices(case.device_type)
+                if _quiet(d, s) and d["name"] not in exclude and (not model or d.get("model") == model)}
     sim_devs = [d for d in sim.devices(case.device_type)
                 if d["name"] in platform
                 and d.get("on_wire", True)

@@ -63,6 +63,16 @@ class HomePage:
     def site_alm_tile(self, site_code: str) -> Locator:
         return self.site_row(site_code).locator("button.ind.alarms")
 
+    def site_alarm_count(self, site_code: str) -> int:
+        """The number on a DC card's alarm tile; an empty tile means 0."""
+        txt = self.site_alm_tile(site_code).first.inner_text()
+        m = re.search(r"\d[\d,]*", txt)
+        return int(m.group().replace(",", "")) if m else 0
+
+    def site_codes(self) -> list[str]:
+        names = self.page.locator("table.sites-table tbody tr span.site-cell span.name")
+        return [n.inner_text().strip() for n in names.all()]
+
     # ---------------------------------------------------------------- banner
     def trust_state(self) -> str | None:
         """'Monitoring blind' / 'impaired' / 'degraded' / 'Live updates paused', or None."""
